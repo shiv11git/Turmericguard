@@ -1,0 +1,9 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  command = "mkdir -p dist && cp TurmericGuard/turmericguard_bilingual_en_te_disease_detector.html dist/index.html"
+  publish = "dist"
+
+[functions]
+  directory = "TurmericGuard/netlify/functions"
+  node_bundler = "esbuild"
