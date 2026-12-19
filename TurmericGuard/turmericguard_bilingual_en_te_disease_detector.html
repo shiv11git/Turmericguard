@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TurmericGuard - Disease Detector</title>
+    <!-- Google Fonts: Inter & Noto Sans Telugu -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans Telugu', 'sans-serif'],
+                    },
+                    colors: {
+                        turmeric: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            300: '#fcd34d',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309',
+                        },
+                        forest: {
+                            50: '#f2f7f4',
+                            100: '#e1ede6',
+                            700: '#2d6a4f',
+                            800: '#1b4332',
+                            900: '#122e22',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+<body class="bg-[#F4F1EA] text-stone-900 font-sans min-h-screen flex flex-col">
+    <!-- App Container (Mobile-First Centered) -->
+    <div class="w-full max-w-md mx-auto bg-[#FAF8F3] min-h-screen border-x border-stone-200/80 flex flex-col shadow-sm">
+
+        <!-- Header -->
+        <header class="bg-[#FAF8F3]/95 backdrop-blur border-b border-stone-200/80 px-5 py-4 sticky top-0 z-20">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-turmeric-500 inline-block"></span>
+                    <div>
+                        <h1 class="text-base font-bold tracking-tight text-forest-800 leading-tight">TurmericGuard</h1>
+                        <p id="appSubtitle" class="text-[11px] text-stone-500">Root & Leaf Disease Detector</p>
+                    </div>
+                </div>
+                <!-- Minimal Language Toggle -->
+                <div class="flex border border-stone-200 rounded-md overflow-hidden text-xs font-medium bg-white">
+                    <button id="langEnBtn" onclick="setLanguage('en')" class="px-2.5 py-1 transition bg-forest-800 text-white">
+                        EN
+                    </button>
+                    <button id="langTeBtn" onclick="setLanguage('te')" class="px-2.5 py-1 transition bg-white text-stone-600 hover:bg-stone-50">
+                        తెలుగు
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 px-5 py-6 pb-24 space-y-6">
+
+            <!-- Alert / Message Box (Replaces alert()) -->
+            <div id="messageBox" class="hidden rounded-lg p-3 text-sm border flex items-start justify-between gap-2 transition">
+                <span id="messageText"></span>
+                <button onclick="hideMessage()" class="text-base leading-none opacity-60 hover:opacity-100">&times;</button>
+            </div>
+
+            <!-- TAB 1: SCAN -->
+            <section id="tabScan" class="space-y-5">
+                <!-- Image Drop / Preview Area -->
+                <div id="previewContainer" class="relative w-full h-60 bg-white rounded-xl border border-dashed border-forest-700/30 flex flex-col items-center justify-center overflow-hidden">
+                    <div id="placeholderContent" class="p-6 text-center space-y-2">
+                        <div class="w-11 h-11 mx-auto rounded-full bg-turmeric-50 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-turmeric-700" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z" />
+                            </svg>
+                        </div>
+                        <p id="uploadHint" class="text-sm font-medium text-stone-800">Take a photo of a turmeric leaf or root</p>
+                        <p id="uploadSubHint" class="text-xs text-stone-500">Clear daylight photo gives best accuracy</p>
+                    </div>
+                    <img id="imagePreview" src="" alt="Preview" class="hidden w-full h-full object-cover">
+                </div>
+
+                <!-- Hidden File Inputs -->
+                <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelected(event)">
+                <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handleImageSelected(event)">
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="document.getElementById('cameraInput').click()" class="bg-white hover:bg-turmeric-50/60 text-forest-800 border border-stone-200 font-medium py-2.5 px-4 rounded-xl transition text-sm">
+                        <span id="btnCameraText">Take Photo</span>
+                    </button>
+                    <button onclick="document.getElementById('galleryInput').click()" class="bg-white hover:bg-turmeric-50/60 text-forest-800 border border-stone-200 font-medium py-2.5 px-4 rounded-xl transition text-sm">
+                        <span id="btnGalleryText">Upload</span>
+                    </button>
+                </div>
+
+                <!-- Analyze Button -->
+                <button id="analyzeBtn" onclick="analyzePlantImage()" disabled class="w-full bg-forest-800 hover:bg-forest-900 disabled:bg-stone-200 disabled:text-stone-400 text-white font-medium py-3 px-4 rounded-xl transition text-sm">
+                    <span id="btnAnalyzeText">Detect Disease</span>
+                </button>
+
+                <!-- Loading Spinner -->
+                <div id="loadingBox" class="hidden py-8 text-center space-y-3 border-t border-stone-200/70">
+                    <div class="w-6 h-6 border-2 border-forest-100 border-t-turmeric-600 rounded-full animate-spin mx-auto"></div>
+                    <p id="loadingText" class="text-xs text-stone-600">Analyzing turmeric plant...</p>
+                </div>
+
+                <!-- Result Card -->
+                <div id="resultCard" class="hidden bg-white rounded-xl border border-stone-200/80 p-5 space-y-5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <p id="lblResultHeader" class="text-[11px] uppercase tracking-wider text-turmeric-700 font-semibold">Diagnosis Result</p>
+                            <h2 id="resDiseaseName" class="text-lg font-bold text-forest-900 mt-0.5"></h2>
+                            <p id="resScientificName" class="text-xs italic text-stone-500"></p>
+                        </div>
+                        <span id="resSeverityBadge" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-turmeric-100 text-turmeric-700 shrink-0"></span>
+                    </div>
+
+                    <!-- Severity Bar -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span id="lblSeverity" class="text-stone-500">Estimated Severity</span>
+                            <span id="resSeverityPercent" class="font-semibold text-forest-900"></span>
+                        </div>
+                        <div class="w-full h-1.5 bg-forest-50 rounded-full overflow-hidden">
+                            <div id="resSeverityBar" class="h-full bg-turmeric-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Structured Details List -->
+                    <dl class="divide-y divide-stone-100 border-t border-stone-100 text-sm">
+                        <div class="py-3">
+                            <dt id="lblBiocontrol" class="text-xs text-stone-500 mb-1">Recommended Biocontrol Agent</dt>
+                            <dd id="resBiocontrol" class="font-semibold text-forest-800"></dd>
+                        </div>
+                        <div class="py-3">
+                            <dt id="lblMethod" class="text-xs text-stone-500 mb-1">How to Use It</dt>
+                            <dd id="resMethod" class="text-stone-800 leading-relaxed"></dd>
+                        </div>
+                        <div class="py-3 flex items-center justify-between gap-4">
+                            <dt id="lblRecovery" class="text-xs text-stone-500">Estimated Recovery Time</dt>
+                            <dd id="resRecovery" class="font-semibold text-forest-700 bg-forest-50 px-2.5 py-1 rounded-md text-xs"></dd>
+                        </div>
+                        <div class="py-3">
+                            <dt id="lblTips" class="text-xs text-stone-500 mb-1">Preventive Care</dt>
+                            <dd id="resTips" class="text-stone-700 leading-relaxed"></dd>
+                        </div>
+                    </dl>
+                </div>
+            </section>
+
+            <!-- TAB 2: OFFLINE DISEASE GUIDE -->
+            <section id="tabGuide" class="hidden space-y-4">
+                <h2 id="guideHeading" class="text-sm font-semibold text-stone-900">Turmeric Disease & Biocontrol Guide</h2>
+                <div id="guideContainer" class="divide-y divide-stone-200 border-t border-stone-200"></div>
+            </section>
+
+            <!-- TAB 3: SCAN HISTORY -->
+            <section id="tabHistory" class="hidden space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 id="historyHeading" class="text-sm font-semibold text-stone-900">Recent Scans</h2>
+                    <button id="clearHistoryBtn" onclick="clearHistory()" class="text-xs text-stone-500 hover:text-stone-900 underline">Clear All</button>
+                </div>
+                <div id="historyContainer" class="divide-y divide-stone-200 border-t border-stone-200"></div>
+            </section>
+        </main>
+
+        <!-- Minimal Bottom Navigation Bar -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-[#FAF8F3]/95 backdrop-blur border-t border-stone-200/80 grid grid-cols-3 py-2.5 px-2 z-30">
+            <button id="navScan" onclick="switchTab('scan')" class="flex flex-col items-center gap-1 py-1 text-forest-800 font-semibold text-[11px]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z" />
+                </svg>
+                <span id="navScanText">Scan</span>
+            </button>
+            <button id="navGuide" onclick="switchTab('guide')" class="flex flex-col items-center gap-1 py-1 text-stone-400 font-medium text-[11px]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
+                </svg>
+                <span id="navGuideText">Guide</span>
+            </button>
+            <button id="navHistory" onclick="switchTab('history')" class="flex flex-col items-center gap-1 py-1 text-stone-400 font-medium text-[11px]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                </svg>
+                <span id="navHistoryText">History</span>
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        let currentLang = 'en';
+        let selectedImageBase64 = null;
+        let selectedImageMime = 'image/jpeg';
+        let scanHistory = [];
+
+        const uiText = {
+            en: {
+                appSubtitle: 'Root & Leaf Disease Detector',
+                uploadHint: 'Take a photo of a turmeric leaf or root',
+                uploadSubHint: 'Clear daylight photo gives best accuracy',
+                btnCameraText: 'Take Photo',
+                btnGalleryText: 'Upload',
+                btnAnalyzeText: 'Detect Disease',
+                loadingText: 'Analyzing turmeric plant...',
+                lblResultHeader: 'Diagnosis Result',
+                lblSeverity: 'Estimated Severity',
+                lblBiocontrol: 'Recommended Biocontrol Agent',
+                lblMethod: 'How to Use It',
+                lblRecovery: 'Estimated Recovery Time',
+                lblTips: 'Preventive Care',
+                guideHeading: 'Turmeric Disease & Biocontrol Guide',
+                historyHeading: 'Recent Scans',
+                clearHistoryBtn: 'Clear All',
+                navScanText: 'Scan',
+                navGuideText: 'Guide',
+                navHistoryText: 'History',
+                noHistory: 'No scans yet in this session.',
+                errNoImage: 'Please capture or upload a photo first.',
+                errApi: 'Could not analyze the image right now. Please try again.'
+            },
+            te: {
+                appSubtitle: 'వేరు & ఆకు తెగుళ్ల గుర్తింపు యాప్',
+                uploadHint: 'పసుపు ఆకు లేదా వేరు ఫోటో తీయండి',
+                uploadSubHint: 'మంచి వెలుతురులో తీసిన ఫోటో ఖచ్చితమైన ఫలితాన్ని ఇస్తుంది',
+                btnCameraText: 'ఫోటో తీయండి',
+                btnGalleryText: 'అప్‌లోడ్',
+                btnAnalyzeText: 'తెగులును గుర్తించండి',
+                loadingText: 'పసుపు మొక్కను విశ్లేషిస్తోంది...',
+                lblResultHeader: 'నిర్ధారణ ఫలితం',
+                lblSeverity: 'తెగులు తీవ్రత',
+                lblBiocontrol: 'సిఫార్సు చేసిన జీవ నియంత్రణ మందు',
+                lblMethod: 'వాడే విధానం',
+                lblRecovery: 'కోలుకునే సమయం',
+                lblTips: 'ముందస్తు జాగ్రత్తలు',
+                guideHeading: 'పసుపు తెగుళ్లు & జీవ నియంత్రణ మార్గదర్శి',
+                historyHeading: 'ఇటీవలి స్కాన్‌లు',
+                clearHistoryBtn: 'అన్నీ తొలగించు',
+                navScanText: 'స్కాన్',
+                navGuideText: 'మార్గదర్శి',
+                navHistoryText: 'చరిత్ర',
+                noHistory: 'ఈ సెషన్‌లో ఇంకా స్కాన్‌లు లేవు.',
+                errNoImage: 'దయచేసి ముందుగా ఫోటో తీయండి లేదా అప్‌లోడ్ చేయండి.',
+                errApi: 'ప్రస్తుతం ఫోటోను విశ్లేషించలేకపోయాం. మళ్లీ ప్రయత్నించండి.'
+            }
+        };
+
+        const guideData = {
+            en: [
+                {
+                    name: 'Leaf Spot',
+                    scientific: 'Colletotrichum capsici',
+                    type: 'Leaf',
+                    biocontrol: 'Pseudomonas fluorescens or Trichoderma viride',
+                    method: 'Foliar spray @ 5 g/L of water, repeated every 15 days.',
+                    recovery: '14–21 days'
+                },
+                {
+                    name: 'Leaf Blotch',
+                    scientific: 'Taphrina maculans',
+                    type: 'Leaf',
+                    biocontrol: 'Trichoderma harzianum + Pseudomonas fluorescens',
+                    method: 'Foliar spray @ 5 g/L each; improve field drainage and air circulation.',
+                    recovery: '15–25 days'
+                },
+                {
+                    name: 'Rhizome / Root Rot',
+                    scientific: 'Pythium / Fusarium spp.',
+                    type: 'Root',
+                    biocontrol: 'Trichoderma harzianum / T. viride',
+                    method: 'Soil drenching near the root zone @ 10 g/L (or mixed with well-rotted FYM).',
+                    recovery: '25–40 days'
+                },
+                {
+                    name: 'Healthy Plant',
+                    scientific: 'Curcuma longa',
+                    type: 'None',
+                    biocontrol: 'None needed',
+                    method: 'Maintain regular organic care, mulching, and proper drainage.',
+                    recovery: '0 days'
+                }
+            ],
+            te: [
+                {
+                    name: 'ఆకు మచ్చ తెగులు (Leaf Spot)',
+                    scientific: 'Colletotrichum capsici',
+                    type: 'ఆకు',
+                    biocontrol: 'సూడోమోనాస్ ఫ్లోరెసెన్స్ లేదా ట్రైకోడెర్మా విరిడి',
+                    method: 'లీటరు నీటికి 5 గ్రాములు కలిపి ప్రతి 15 రోజులకు ఒకసారి ఆకులపై పిచికారీ చేయాలి.',
+                    recovery: '14–21 రోజులు'
+                },
+                {
+                    name: 'ఆకు మడత / బ్లాచ్ తెగులు (Leaf Blotch)',
+                    scientific: 'Taphrina maculans',
+                    type: 'ఆకు',
+                    biocontrol: 'ట్రైకోడెర్మా హార్జియానమ్ + సూడోమోనాస్ ఫ్లోరెసెన్స్',
+                    method: 'రెండింటినీ లీటరు నీటికి 5 గ్రాముల చొప్పున కలిపి పిచికారీ చేయాలి; నీటి నిల్వ లేకుండా చూసుకోవాలి.',
+                    recovery: '15–25 రోజులు'
+                },
+                {
+                    name: 'దుంప / వేరు కుళ్ళు తెగులు (Rhizome Rot)',
+                    scientific: 'Pythium / Fusarium spp.',
+                    type: 'వేరు',
+                    biocontrol: 'ట్రైకోడెర్మా హార్జియానమ్ / టి. విరిడి',
+                    method: 'లీటరు నీటికి 10 గ్రాముల చొప్పున వేర్ల దగ్గర నేలను తడపాలి (లేదా పశువుల ఎరువుతో కలిపి వేయాలి).',
+                    recovery: '25–40 రోజులు'
+                },
+                {
+                    name: 'ఆరోగ్యకరమైన మొక్క',
+                    scientific: 'Curcuma longa',
+                    type: 'లేదు',
+                    biocontrol: 'అవసరం లేదు',
+                    method: 'సాధారణ సేంద్రియ పోషణ మరియు సరైన నీటి పారుదల కొనసాగించండి.',
+                    recovery: '0 రోజులు'
+                }
+            ]
+        };
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            const enBtn = document.getElementById('langEnBtn');
+            const teBtn = document.getElementById('langTeBtn');
+            if (lang === 'en') {
+                enBtn.className = 'px-2.5 py-1 transition bg-forest-800 text-white';
+                teBtn.className = 'px-2.5 py-1 transition bg-white text-stone-600 hover:bg-stone-50';
+            } else {
+                teBtn.className = 'px-2.5 py-1 transition bg-forest-800 text-white';
+                enBtn.className = 'px-2.5 py-1 transition bg-white text-stone-600 hover:bg-stone-50';
+            }
+
+            const t = uiText[lang];
+            Object.keys(t).forEach(key => {
+                const el = document.getElementById(key);
+                if (el) el.textContent = t[key];
+            });
+
+            renderGuideCards();
+            renderHistory();
+        }
+
+        function showMessage(msg, type = 'error') {
+            const box = document.getElementById('messageBox');
+            const text = document.getElementById('messageText');
+            text.textContent = msg;
+            box.className = type === 'error'
+                ? 'rounded-xl p-3.5 text-sm font-medium border flex items-start justify-between gap-2 bg-rose-50 border-rose-200 text-rose-800'
+                : 'rounded-xl p-3.5 text-sm font-medium border flex items-start justify-between gap-2 bg-emerald-50 border-emerald-200 text-emerald-800';
+            box.classList.remove('hidden');
+        }
+
+        function hideMessage() {
+            document.getElementById('messageBox').classList.add('hidden');
+        }
+
+        function switchTab(tab) {
+            ['Scan', 'Guide', 'History'].forEach(name => {
+                const section = document.getElementById('tab' + name);
+                const nav = document.getElementById('nav' + name);
+                if (name.toLowerCase() === tab) {
+                    section.classList.remove('hidden');
+                    nav.className = 'flex flex-col items-center gap-1 py-1 text-forest-800 font-semibold text-[11px]';
+                } else {
+                    section.classList.add('hidden');
+                    nav.className = 'flex flex-col items-center gap-1 py-1 text-stone-400 font-medium text-[11px]';
+                }
+            });
+        }
+
+        function handleImageSelected(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            hideMessage();
+            selectedImageMime = file.type || 'image/jpeg';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                selectedImageBase64 = dataUrl.split(',')[1];
+                const img = document.getElementById('imagePreview');
+                img.src = dataUrl;
+                img.classList.remove('hidden');
+                document.getElementById('placeholderContent').classList.add('hidden');
+                document.getElementById('analyzeBtn').disabled = false;
+                document.getElementById('resultCard').classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return response;
+                    if (response.status !== 429 && response.status < 500) return response;
+                } catch (err) {
+                    if (i === retries - 1) throw err;
+                }
+                await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+            }
+            throw new Error('Request failed');
+        }
+
+        async function analyzePlantImage() {
+            if (!selectedImageBase64) {
+                showMessage(uiText[currentLang].errNoImage, 'error');
+                return;
+            }
+            hideMessage();
+            document.getElementById('loadingBox').classList.remove('hidden');
+            document.getElementById('resultCard').classList.add('hidden');
+            document.getElementById('analyzeBtn').disabled = true;
+
+            const langInstruction = currentLang === 'te'
+                ? 'Respond in Telugu (తెలుగు) language for all text fields except scientificName.'
+                : 'Respond in English.';
+
+            const prompt = `You are an expert agricultural plant pathologist specializing in turmeric (Curcuma longa) root and leaf diseases.
+Analyze the provided image of a turmeric plant (leaf or rhizome/root).
+Identify the disease (e.g., Leaf Spot, Leaf Blotch, Rhizome/Root Rot, or Healthy), estimate severity, recommend a real biocontrol agent (such as Trichoderma viride, Trichoderma harzianum, or Pseudomonas fluorescens), explain exact dosage/application method, give realistic recovery days, and provide preventive tips.
+${langInstruction}`;
+
+            const apiUrl = `/.netlify/functions/analyze`;
+
+            const payload = {
+                contents: [{
+                    role: 'user',
+                    parts: [
+                        { text: prompt },
+                        {
+                            inlineData: {
+                                mimeType: selectedImageMime,
+                                data: selectedImageBase64
+                            }
+                        }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'OBJECT',
+                        properties: {
+                            diseaseName: { type: 'STRING' },
+                            scientificName: { type: 'STRING' },
+                            severity: { type: 'STRING' },
+                            severityPercent: { type: 'NUMBER' },
+                            biocontrolAgent: { type: 'STRING' },
+                            applicationMethod: { type: 'STRING' },
+                            recoveryDays: { type: 'STRING' },
+                            preventiveTips: { type: 'STRING' }
+                        },
+                        propertyOrdering: [
+                            'diseaseName', 'scientificName', 'severity', 'severityPercent',
+                            'biocontrolAgent', 'applicationMethod', 'recoveryDays', 'preventiveTips'
+                        ]
+                    }
+                }
+            };
+
+            try {
+                const res = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!text) throw new Error('Empty response');
+                const data = JSON.parse(text);
+                displayResult(data);
+                addToHistory(data);
+            } catch (err) {
+                showMessage(uiText[currentLang].errApi, 'error');
+            } finally {
+                document.getElementById('loadingBox').classList.add('hidden');
+                document.getElementById('analyzeBtn').disabled = false;
+            }
+        }
+
+        function displayResult(data) {
+            document.getElementById('resDiseaseName').textContent = data.diseaseName || 'Unknown';
+            document.getElementById('resScientificName').textContent = data.scientificName || '';
+            document.getElementById('resSeverityBadge').textContent = data.severity || 'N/A';
+            const pct = Math.min(100, Math.max(0, Number(data.severityPercent) || 0));
+            document.getElementById('resSeverityPercent').textContent = `${pct}%`;
+            document.getElementById('resSeverityBar').style.width = `${pct}%`;
+            document.getElementById('resBiocontrol').textContent = data.biocontrolAgent || '-';
+            document.getElementById('resMethod').textContent = data.applicationMethod || '-';
+            document.getElementById('resRecovery').textContent = data.recoveryDays || '-';
+            document.getElementById('resTips').textContent = data.preventiveTips || '-';
+            document.getElementById('resultCard').classList.remove('hidden');
+        }
+
+        function renderGuideCards() {
+            const container = document.getElementById('guideContainer');
+            const items = guideData[currentLang];
+            container.innerHTML = items.map(item => `
+                <div class="py-4 space-y-1.5">
+                    <div class="flex items-baseline justify-between gap-2">
+                        <h3 class="text-sm font-semibold text-stone-900">${item.name}</h3>
+                        <span class="text-[11px] text-stone-500 font-medium shrink-0">${item.type}</span>
+                    </div>
+                    <p class="text-xs italic text-stone-500">${item.scientific}</p>
+                    <p class="text-xs text-stone-700 pt-1"><span class="font-medium text-stone-900">${uiText[currentLang].lblBiocontrol}:</span> ${item.biocontrol}</p>
+                    <p class="text-xs text-stone-700"><span class="font-medium text-stone-900">${uiText[currentLang].lblMethod}:</span> ${item.method}</p>
+                    <p class="text-xs text-emerald-800 font-medium">${uiText[currentLang].lblRecovery}: ${item.recovery}</p>
+                </div>
+            `).join('');
+        }
+
+        function addToHistory(data) {
+            scanHistory.unshift({
+                diseaseName: data.diseaseName,
+                severity: data.severity,
+                severityPercent: data.severityPercent,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('historyContainer');
+            if (scanHistory.length === 0) {
+                container.innerHTML = `<div class="py-10 text-center text-sm text-stone-400">${uiText[currentLang].noHistory}</div>`;
+                return;
+            }
+            container.innerHTML = scanHistory.map(item => `
+                <div class="py-3.5 flex items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-medium text-stone-900">${item.diseaseName}</h3>
+                        <p class="text-xs text-stone-500">${item.time}</p>
+                    </div>
+                    <span class="text-xs font-medium text-stone-700 bg-stone-100 px-2.5 py-1 rounded">${item.severity} · ${item.severityPercent}%</span>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            scanHistory = [];
+            renderHistory();
+        }
+
+        window.onload = function() {
+            setLanguage('en');
+        };
+    </script>
+</body>
+</html>
